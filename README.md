@@ -1,59 +1,87 @@
-# SerasaLivenessPoc
+# Serasa Liveness POC
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.3.
+Prova de conceito em **Angular 21** para integração de **liveness facial** com o SDK **AllowMe** (ambiente de **staging**), no fluxo típico da Serasa Experian: inicialização do SDK, configuração da biometria e captura com retorno de imagens e *fingerprint* do evento.
 
-## Development server
+Este repositório é voltado a **desenvolvimento e testes**; não substitui documentação oficial nem contratos de API dos fornecedores.
 
-To start a local development server, run:
+## Visão geral
 
-```bash
-ng serve
-```
+- **Frontend:** Angular 21 (componentes standalone, Signals, SCSS).
+- **SDK de liveness:** carregamento dinâmico do script AllowMe em staging (`stage-sdk-js.allowme.com.br`), expondo o global `window.Alwm`.
+- **Página base:** `index.html` inclui também o script **Serasa Experian IDF** (UAT), alinhado a integrações que esperam `alwmAsyncInit` na carga da página. O fluxo principal da POC no componente Angular usa o SDK AllowMe injetado em runtime.
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Pré-requisitos
 
-## Code scaffolding
+- [Node.js](https://nodejs.org/) (versão compatível com Angular 21).
+- [pnpm](https://pnpm.io/) **10.17.1** (definido em `package.json` como `packageManager`).
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Instalação
 
 ```bash
-ng generate --help
+pnpm install
 ```
 
-## Building
+## Executando localmente
 
-To build the project run:
+O servidor de desenvolvimento está configurado com **HTTPS** (`angular.json` → `serve.options.ssl: true`).
 
 ```bash
-ng build
+pnpm dev
+# ou: pnpm start / ng serve
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Abra o endereço indicado pelo CLI (em geral `https://localhost:4200/`). O host `localhost:4200` costuma estar na *whitelist* do AllowMe staging para testes locais — confirme com a documentação ou suporte da AllowMe/Serasa se algo falhar por origem.
 
-## Running unit tests
+## Fluxo na interface
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+1. **Inicializar SDK** — informe a **API Key** do AllowMe (staging) e confirme; o app injeta o script, aguarda `Alwm` e chama `init({ apiKey })`.
+2. **Configurar biometria** — chama `setupLiveness` (ou `setup`, se for o exposto pela versão do SDK), com opções visuais de *wizard* e FaceTec.
+3. **Iniciar liveness** — `startLiveness()`; em sucesso, exibe prévia da imagem (base64) e o campo **event / fingerprint**; erros conhecidos são mapeados para mensagens legíveis no log.
+
+Um painel de **log** na própria tela espelha saídas relevantes do console (útil para depurar o SDK).
+
+## Scripts npm/pnpm
+
+| Comando   | Descrição                          |
+| --------- | ---------------------------------- |
+| `pnpm dev` / `pnpm start` | Servidor de desenvolvimento (HTTPS) |
+| `pnpm build`              | Build de produção (`dist/`)        |
+| `pnpm watch`              | Build em modo desenvolvimento com watch |
+| `pnpm test`               | Testes unitários (Angular CLI)     |
+
+## Build de produção
 
 ```bash
-ng test
+pnpm build
 ```
 
-## Running end-to-end tests
+Artefatos em `dist/` (configuração padrão do projeto Angular).
 
-For end-to-end (e2e) testing, run:
+## Estrutura relevante
 
-```bash
-ng e2e
+```
+src/
+├── app/
+│   ├── serasa-liveness/     # Componente principal da POC
+│   ├── app.ts               # Raiz: renderiza o liveness
+│   └── app.config.ts
+├── index.html               # Scripts globais (IDF UAT + alwmAsyncInit)
+├── main.ts
+└── styles.scss
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## Segurança e boas práticas
 
-## Additional Resources
+- **Não commite API Keys** nem dados biométricos reais.
+- Em produção, use variáveis de ambiente ou um backend para entregar credenciais; esta POC aceita a chave via campo na UI apenas para facilitar testes.
+- Liveness e câmera exigem **HTTPS** em ambientes reais; o dev server já usa SSL localmente.
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Solução de problemas
+
+- **Timeout na inicialização:** o código registra aviso após ~20s; inspecione a aba **Network** do navegador para falhas em chamadas do SDK.
+- **Câmera / permissões:** mensagens como `300-12` indicam câmera não habilitada; verifique permissões do navegador e se não há bloqueio por política ou iframe.
+- **Chaves / dispositivo:** códigos do SDK (ex.: `200-5`, `200-8`) estão mapeados no componente para descrições em português no log.
+
+## Licença e terceiros
+
+O uso do SDK AllowMe e dos serviços Serasa Experian está sujeito aos **termos e licenças** dos respectivos fornecedores. Este repositório é uma POC educacional e de laboratório.
