@@ -1,0 +1,106 @@
+<div class="liveness-container">
+  <h1>Serasa Liveness POC</h1>
+  <p class="subtitle">Integração SDK AllowMe (Stage)</p>
+
+  <!-- PASSO 1: Inicializar -->
+  @if (!sdkPronto() && status() !== 'error') {
+    <div class="status-block idle">
+      @if (isLoading()) {
+        <div class="spinner"></div>
+        <p>Carregando SDK...</p>
+      } @else {
+        <label class="api-label">API Key (AllowMe staging)</label>
+        <input
+          class="api-input"
+          type="text"
+          placeholder="Cole sua API Key aqui"
+          [value]="apiKey()"
+          (input)="apiKey.set($any($event.target).value)"
+        />
+        <button class="btn btn-primary" (click)="inicializarSDK()">
+          Inicializar SDK
+        </button>
+      }
+    </div>
+  }
+
+  <!-- PASSO 2: Configurar -->
+  @if (sdkPronto() && !biometriaConfigurada() && status() !== 'error') {
+    <div class="status-block idle">
+      @if (isLoading()) {
+        <div class="spinner"></div>
+        <p>Configurando biometria...</p>
+      } @else {
+        <p>SDK inicializado. Configure a biometria para continuar.</p>
+        <button class="btn btn-primary" (click)="configurarBiometria()">
+          Configurar Biometria
+        </button>
+      }
+    </div>
+  }
+
+  <!-- PASSO 3: Pronto para capturar -->
+  @if (biometriaConfigurada() && status() !== 'success' && status() !== 'error') {
+    <div class="status-block ready">
+      @if (isCapturing()) {
+        <div class="spinner"></div>
+        <p>Aguardando captura facial...</p>
+      } @else {
+        <p>Biometria configurada. Pronto para iniciar.</p>
+        <button class="btn btn-primary" (click)="iniciarLiveness()">
+          Iniciar Liveness
+        </button>
+      }
+    </div>
+  }
+
+  <!-- SUCESSO -->
+  @if (status() === 'success' && result()) {
+    <div class="status-block success">
+      <h2>Captura realizada com sucesso!</h2>
+
+      @if (result()!.images.length > 0) {
+        <div class="captured-image">
+          <h3>Imagem Capturada</h3>
+          <img
+            [src]="'data:image/jpeg;base64,' + result()!.images[0]"
+            alt="Foto capturada"
+          />
+        </div>
+      }
+
+      <div class="fingerprint-block">
+        <h3>Event / Fingerprint</h3>
+        <textarea readonly rows="4">{{ result()!.event }}</textarea>
+      </div>
+
+      <button class="btn btn-secondary" (click)="reiniciar()">
+        Capturar novamente
+      </button>
+    </div>
+  }
+
+  <!-- ERRO -->
+  @if (status() === 'error') {
+    <div class="status-block error">
+      <p>{{ errorMessage() }}</p>
+      <button class="btn btn-secondary" (click)="reiniciar()">
+        Tentar novamente
+      </button>
+    </div>
+  }
+
+  <!-- LOG -->
+  <div class="log-section">
+    <h3>Log</h3>
+    <div class="log-container">
+      @for (entry of logs(); track $index) {
+        <span [class]="'log-' + entry.type">
+          [{{ entry.time }}] {{ entry.message }}
+        </span>
+      } @empty {
+        <span class="log-empty">Nenhum log ainda.</span>
+      }
+    </div>
+  </div>
+</div>
